@@ -1,32 +1,32 @@
 # embedded-complex-f32
 
-Nombres complexes `f32` pour systèmes embarqués `no_std`.
+`f32` complex numbers for `no_std` embedded systems.
 
-**Zéro dépendance C · Sans `unsafe` · Racine carrée via [`embedded-f32-sqrt`](https://crates.io/crates/embedded-f32-sqrt)**
+**No C dependencies · No `unsafe` · Square root via [`embedded-f32-sqrt`](https://crates.io/crates/embedded-f32-sqrt)**
 
 [![Crates.io](https://img.shields.io/crates/v/embedded-complex-f32)](https://crates.io/crates/embedded-complex-f32)
 [![Docs.rs](https://docs.rs/embedded-complex-f32/badge.svg)](https://docs.rs/embedded-complex-f32)
-[![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](LICENSE)
 
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20or%20Apache--2.0-blue.svg)](https://opensource.org/licenses/MIT)
 ---
 
-## Fonctionnalités
+## Features
 
-- Arithmétique complète : `+`, `-`, `*`, `/` (opérateurs Rust natifs)
-- Opérations scalaires `f32` : `z + 1.0`, `z * 2.0`, etc.
-- Module (norme), carré de la norme, conjugué
-- Puissance entière (`powi`) par exponentiation rapide
-- Racine carrée complexe (`csqrt`)
-- Inverse (`inv`), division vérifiée (`checked_div`)
-- Gestion robuste de NaN / Infinity (IEEE 754)
-- `Display` et `Debug` via `core::fmt`
-- Conversions `From<f32>`, `From<(f32, f32)>`, `Into<(f32, f32)>`
+- Full arithmetic: `+`, `-`, `*`, `/` (native Rust operators)
+- `f32` scalar operations: `z + 1.0`, `z * 2.0`, etc.
+- Magnitude (norm), squared magnitude, conjugate
+- Integer power (`powi`) using fast exponentiation
+- Complex square root (`csqrt`)
+- Reciprocal (`inv`), checked division (`checked_div`)
+- Robust handling of NaN / Infinity (IEEE 754)
+- `Display` and `Debug` via `core::fmt`
+- Conversions from `f32` and `(f32, f32)`, and into `(f32, f32)`
 
-## Hors périmètre
+## Out of scope
 
-`arg()`, `to_polar()`, `from_polar()`, `exp()`, `ln()` requièrent des fonctions
-trigonométriques précises. Utilisez `libm` ou `micromath` selon votre target et
-construisez par-dessus ce type.
+`arg()`, `to_polar()`, `from_polar()`, `exp()`, and `ln()` require precise
+trigonometric functions. Use `libm` or `micromath` for your target and build
+these operations on top of this type.
 
 ---
 
@@ -34,12 +34,12 @@ construisez par-dessus ce type.
 
 ```toml
 [dependencies]
-embedded-complex-f32 = "0.1.0"
+embedded-complex-f32 = "0.2"
 ```
 
 ---
 
-## Démarrage rapide
+## Quick start
 
 ```rust
 use embedded_complex_f32::Complex;
@@ -47,17 +47,17 @@ use embedded_complex_f32::Complex;
 let a = Complex::new(3.0, 4.0);   // 3 + 4i
 let b = Complex::new(1.0, -1.0);  // 1 - i
 
-// Arithmétique de base
+// Basic arithmetic
 let sum  = a + b;   // 4 + 3i
 let diff = a - b;   // 2 + 5i
 let prod = a * b;   // 7 + i
-let quot = a / b;   // NaN + NaN·i si |b| == 0 préférer checked_div
+let quot = a / b;   // NaN + NaN·i if |b| == 0; prefer checked_div
 
-// Module et conjugué
+// Magnitude and conjugate
 assert!((a.norm() - 5.0).abs() < 1e-4);  // |3 + 4i| = 5
 assert_eq!(a.conj(), Complex::new(3.0, -4.0));
 
-// Division sûre
+// Safe division
 match a.checked_div(b) {
     Ok(r)  => { /* utiliser r */ }
     Err(e) => { /* ComplexError::DivisionByZero */ }
@@ -66,9 +66,9 @@ match a.checked_div(b) {
 
 ---
 
-## Référence API
+## API reference
 
-### Constantes
+### Constants
 
 ```rust
 Complex::ZERO   // 0 + 0i
@@ -76,20 +76,20 @@ Complex::ONE    // 1 + 0i
 Complex::I      // 0 + 1i
 ```
 
-### Constructeurs et accesseurs
+### Constructors and accessors
 
 ```rust
 Complex::new(re: f32, im: f32) -> Complex
 
-z.re() -> f32    // partie réelle
-z.im() -> f32    // partie imaginaire
+z.re() -> f32    // real part
+z.im() -> f32    // imaginary part
 
 z.is_nan()      -> bool
 z.is_infinite() -> bool
 z.is_finite()   -> bool
 ```
 
-### Arithmétique
+### Arithmetic
 
 ```rust
 // Complex op Complex
@@ -99,34 +99,34 @@ z1 += z2   z1 -= z2   z1 *= z2   z1 /= z2
 // Complex op f32
 z + 1.0    z - 1.0    z * 2.0    z / 2.0
 
-// Négation
+// Negation
 -z
 ```
 
-### Opérations algébriques
+### Algebraic operations
 
 ```rust
-// Conjugué : re - im·i
+// Conjugate: re - im·i
 z.conj() -> Complex
 
-// Norme : √(re² + im²)
+// Magnitude: √(re² + im²)
 z.norm() -> f32
 
-// Carré de la norme : re² + im²  (évite la racine carrée)
+// Squared magnitude: re² + im² (avoids the square root)
 z.norm_sq() -> f32
 
-// Division vérifiée
+// Checked division
 z.checked_div(rhs: Complex) -> Result<Complex, ComplexError>
 
-// Inverse : 1 / self
+// Reciprocal: 1 / self
 z.inv() -> Result<Complex, ComplexError>
 
-// Racine carrée complexe
+// Complex square root
 z.csqrt() -> Result<Complex, ComplexError>
 //   Complex::new( 9.0, 0.0).csqrt() -> Ok(3.0 + 0.0i)
 //   Complex::new(-1.0, 0.0).csqrt() -> Ok(0.0 + 1.0i)
 
-// Puissance entière (n négatif autorisé)
+// Integer power (negative n is allowed)
 z.powi(n: i32) -> Result<Complex, ComplexError>
 //   Complex::I.powi(4)              -> Ok(1.0 + 0.0i)
 //   Complex::new(2.0, 0.0).powi(-1) -> Ok(0.5 + 0.0i)
@@ -141,7 +141,7 @@ Complex::from((1.0f32, -2.0f32))  // 1.0 - 2.0i
 let (re, im): (f32, f32) = z.into();
 ```
 
-### Gestion d'erreurs
+### Error handling
 
 ```rust
 use embedded_complex_f32::ComplexError;
@@ -149,30 +149,30 @@ use embedded_complex_f32::ComplexError;
 match z.checked_div(w) {
     Ok(result)                        => { /* ... */ }
     Err(ComplexError::DivisionByZero) => { /* |w| == 0 */ }
-    Err(ComplexError::NegativeInput)  => { /* entrée invalide pour √ */ }
-    Err(ComplexError::Undefined)      => { /* NaN propagé */ }
+    Err(ComplexError::NegativeInput)  => { /* invalid input for √ */ }
+    Err(ComplexError::Undefined)      => { /* NaN propagated */ }
 }
 ```
 
 ---
 
-## Exemples
+## Examples
 
-### Filtre IIR (pôle complexe)
+### IIR filter (complex pole)
 
 ```rust
 use embedded_complex_f32::Complex;
 
-// Pôle fourni sous forme cartésienne par l'appelant
+// Pole supplied in Cartesian form by the caller
 let pole = Complex::new(0.8, 0.3);
 
-// Un pas : y[n] = x[n] + pole * y[n-1]
+// One step: y[n] = x[n] + pole * y[n-1]
 fn iir_step(x: f32, y_prev: Complex, pole: Complex) -> Complex {
     Complex::from(x) + pole * y_prev
 }
 ```
 
-### Puissance entière
+### Integer power
 
 ```rust
 use embedded_complex_f32::Complex;
@@ -184,12 +184,12 @@ assert!((r.re() - 16.0).abs() < 1e-3);
 assert!(r.im().abs() < 1e-3);
 ```
 
-### Racine carrée
+### Square root
 
 ```rust
 use embedded_complex_f32::Complex;
 
-// Vérification : s² == z
+// Verify that s² == z
 let z = Complex::new(3.0, 4.0);
 let s = z.csqrt().unwrap();
 let back = s * s;
@@ -199,12 +199,12 @@ assert!((back.im() - 4.0).abs() < 1e-4);
 
 ---
 
-## Précision numérique
+## Numerical accuracy
 
-Toutes les opérations reposent sur l'arithmétique IEEE 754 `f32` native 
-aucune approximation trigonométrique n'est introduite par cette crate.
+All operations use native IEEE 754 `f32` arithmetic; this crate introduces no
+trigonometric approximations.
 
-| Opération | Précision |
+| Operation | Accuracy |
 |-----------|-----------|
 | `+`, `-`, `*`, `/` | arrondi IEEE 754 f32 |
 | `norm`, `norm_sq` | arrondi IEEE 754 f32 |
@@ -215,32 +215,32 @@ aucune approximation trigonométrique n'est introduite par cette crate.
 
 ## `no_std`
 
-`#![no_std]` :utilise uniquement `core`. Compatible avec tout target Rust
-embarqué : ARM Cortex-M, RISC-V, AVR, etc. Aucun feature flag requis.
+`#![no_std]`: uses only `core`. Compatible with any embedded Rust target,
+including ARM Cortex-M, RISC-V, and AVR. No feature flags are required.
 
 ---
 
-## Testée sur la Waveshare 2350B 
+## Tested on the Waveshare 2350B
 ````rust 
 let z = Complex::new(-1.0, 0.0);
 ```` 
-Donne bien z=−1+0i , ∣z∣=(−1)^2+0^2​=1 , z^2=(−1)^2=1 et sqrt = 0 + 1i
+This correctly gives z = −1 + 0i, |z| = (−1)² + 0² = 1, z² = (−1)² = 1, and sqrt = 0 + 1i.
 
-**⚠️ Petit détail subtil (mais important)**
+**⚠️ A subtle (but important) detail**
 
-Il existe 2 solutions :i et −i , La fonction csqrt choisit une convention (basée sur le signe de im) → c’est très bien
+There are two solutions: i and −i. The `csqrt` function follows a convention
+based on the sign of `im`, which is perfectly fine.
 
-## Licence
+## 🛡️ License
 
-Copyright (C) 2026 Jorge Andre Castro
+Licensed under either of:
 
-Ce programme est un logiciel libre : vous pouvez le redistribuer et/ou le
-modifier selon les termes de la **GNU General Public License** telle que
-publiée par la Free Software Foundation, soit la version 2 de la licence,
-soit (à votre gré) n'importe quelle version ultérieure.
+    MIT license (http://opensource.org/licenses/MIT)
 
-Ce programme est distribué dans l'espoir qu'il sera utile, mais **sans aucune
-garantie** ; sans même la garantie implicite de **commercialisation** ou
-d'**adéquation à un usage particulier**.
+    Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
 
-`SPDX-License-Identifier: GPL-2.0-or-later`  <https://www.gnu.org/licenses/>
+at your option.
+
+## 🦅 About
+
+Developed by Jorge Andre Castro.

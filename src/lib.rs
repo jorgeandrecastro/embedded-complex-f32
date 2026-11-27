@@ -1,33 +1,27 @@
 // Copyright (C) 2026 Jorge Andre Castro
-//
-// Ce programme est un logiciel libre : vous pouvez le redistribuer et/ou le modifier
-// selon les termes de la Licence Publique Générale GNU telle que publiée par la
-// Free Software Foundation, soit la version 2 de la licence, soit (à votre gré)
-// n'importe quelle version ultérieure.
-
 //! # embedded-complex-f32
 //!
-//! Nombres complexes `f32` pour systèmes embarqués `no_std`.
+//! `f32` complex numbers for `no_std` embedded systems.
 //!
-//! Zéro dépendance C · Sans `unsafe` · Racine carrée via `[`embedded-f32-sqrt`]`
+//! No C dependencies · No `unsafe` · Square root via [`embedded-f32-sqrt`]
 //!
-//! ## Fonctionnalités
+//! ## Features
 //!
-//! - Arithmétique complète : `+`, `-`, `*`, `/`
-//! - Module (norme), carré de la norme, conjugué
-//! - Puissance entière (`powi`)
-//! - Racine carrée complexe (`csqrt`)
-//! - Inverse et division vérifiée
-//! - Gestion robuste de NaN / Infinity (IEEE 754)
-//! - `Display` et `Debug` via `core::fmt`
+//! - Full arithmetic: `+`, `-`, `*`, `/`
+//! - Magnitude (norm), squared magnitude, conjugate
+//! - Integer power (`powi`)
+//! - Complex square root (`csqrt`)
+//! - Reciprocal and checked division
+//! - Robust handling of NaN / Infinity (IEEE 754)
+//! - `Display` and `Debug` via `core::fmt`
 //!
-//! ## Hors périmètre
+//! ## Out of scope
 //!
-//! `arg()`, `to_polar()`, `from_polar()`, `exp()`, `ln()` requièrent des
-//! fonctions trigonométriques précises. Utilisez `libm` ou `micromath` selon
-//! votre target et construisez par-dessus ce type.
+//! `arg()`, `to_polar()`, `from_polar()`, `exp()`, and `ln()` require precise
+//! trigonometric functions. Use `libm` or `micromath` for your target and build
+//! these operations on top of this type.
 //!
-//! ## Exemple rapide
+//! ## Quick example
 //!
 //! ```rust
 //! use embedded_complex_f32::Complex;
@@ -54,14 +48,14 @@ use embedded_f32_sqrt::sqrt;
 
 // Erreurs
 
-/// Erreurs possibles dans les opérations sur les complexes.
+/// Possible errors when operating on complex numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ComplexError {
-    /// Division par zéro (module nul du dénominateur).
+    /// Division by zero (the denominator has zero magnitude).
     DivisionByZero,
-    /// Argument impossible : entrée négative pour une racine réelle.
+    /// Invalid argument: negative input for a real square root.
     NegativeInput,
-    /// Valeur non définie (NaN propagé).
+    /// Undefined value (NaN propagated).
     Undefined,
 }
 
@@ -77,23 +71,23 @@ impl fmt::Display for ComplexError {
 
 // Type principal
 
-/// Nombre complexe en virgule flottante simple précision.
+/// A single-precision floating-point complex number.
 ///
-/// Représenté sous forme cartésienne `re + im·i`.
+/// Represented in Cartesian form as `re + im·i`.
 ///
 /// # Invariants
 ///
-/// Aucun invariant fort n'est imposé : NaN et Infinity sont autorisés
-/// (ils se propagent naturellement comme en IEEE 754).
+/// No strong invariants are enforced: NaN and Infinity are allowed
+/// (they propagate naturally as defined by IEEE 754).
 #[derive(Clone, Copy, PartialEq)]
 pub struct Complex {
     re: f32,
     im: f32,
 }
 
-// Constructeurs & accesseurs
+// Constructors and accessors
 impl Complex {
-    /// Crée un nouveau nombre complexe `re + im·i`.
+    /// Creates a new complex number `re + im·i`.
     ///
     /// ```rust
     /// use embedded_complex_f32::Complex;
@@ -106,36 +100,36 @@ impl Complex {
         Self { re, im }
     }
 
-    /// Le zéro complexe `0 + 0i`.
+    /// The complex zero `0 + 0i`.
     pub const ZERO: Self = Self::new(0.0, 0.0);
 
-    /// L'unité réelle `1 + 0i`.
+    /// The real unit `1 + 0i`.
     pub const ONE: Self = Self::new(1.0, 0.0);
 
-    /// L'unité imaginaire `0 + 1i`.
+    /// The imaginary unit `0 + 1i`.
     pub const I: Self = Self::new(0.0, 1.0);
 
-    /// Partie réelle.
+    /// The real part.
     #[inline]
     pub const fn re(self) -> f32 { self.re }
 
-    /// Partie imaginaire.
+    /// The imaginary part.
     #[inline]
     pub const fn im(self) -> f32 { self.im }
 
-    /// Retourne `true` si l'un des composants est NaN.
+    /// Returns `true` if either component is NaN.
     #[inline]
     pub fn is_nan(self) -> bool {
         self.re.is_nan() || self.im.is_nan()
     }
 
-    /// Retourne `true` si l'un des composants est infini.
+    /// Returns `true` if either component is infinite.
     #[inline]
     pub fn is_infinite(self) -> bool {
         self.re.is_infinite() || self.im.is_infinite()
     }
 
-    /// Retourne `true` si les deux composants sont finis.
+    /// Returns `true` if both components are finite.
     #[inline]
     pub fn is_finite(self) -> bool {
         self.re.is_finite() && self.im.is_finite()
@@ -143,10 +137,10 @@ impl Complex {
 }
 
 
-// Opérations algébriques
+// Algebraic operations
 
 impl Complex {
-    /// Conjugué : `re - im·i`.
+    /// The conjugate: `re - im·i`.
     ///
     /// ```rust
     /// use embedded_complex_f32::Complex;
@@ -158,9 +152,9 @@ impl Complex {
         Self::new(self.re, -self.im)
     }
 
-    /// Norme (module) : `√(re² + im²)`.
+    /// Magnitude (norm): `√(re² + im²)`.
     ///
-    /// Utilise [`embedded_f32_sqrt::sqrt`] aucune dépendance C requise.
+    /// Uses [`embedded_f32_sqrt::sqrt`]; no C dependency is required.
     ///
     /// ```rust
     /// use embedded_complex_f32::Complex;
@@ -171,7 +165,7 @@ impl Complex {
         sqrt(self.re * self.re + self.im * self.im).unwrap_or(f32::NAN)
     }
 
-    /// Carré de la norme : `re² + im²` (évite la racine carrée).
+    /// Squared magnitude: `re² + im²` (avoids the square root).
     ///
     /// ```rust
     /// use embedded_complex_f32::Complex;
@@ -183,7 +177,7 @@ impl Complex {
         self.re * self.re + self.im * self.im
     }
 
-    /// Division vérifiée — retourne `Err(ComplexError::DivisionByZero)` si `|rhs| == 0`.
+    /// Checked division — returns `Err(ComplexError::DivisionByZero)` if `|rhs| == 0`.
     ///
     /// ```rust
     /// use embedded_complex_f32::{Complex, ComplexError};
@@ -201,9 +195,9 @@ impl Complex {
         ))
     }
 
-    /// Inverse : `1 / self`.
+    /// Reciprocal: `1 / self`.
     ///
-    /// Retourne `Err(ComplexError::DivisionByZero)` si `|self| == 0`.
+    /// Returns `Err(ComplexError::DivisionByZero)` if `|self| == 0`.
     ///
     /// ```rust
     /// use embedded_complex_f32::Complex;
@@ -214,10 +208,10 @@ impl Complex {
         Self::ONE.checked_div(self)
     }
 
-    /// Racine carrée complexe.
+    /// The complex square root.
     ///
-    /// Pour `z = r·e^{iθ}`, retourne `√r · e^{iθ/2}` via les identités
-    /// trigonométriques demi-angle  sans libm, sans appel trig approché.
+    /// For `z = r·e^{iθ}`, returns `√r · e^{iθ/2}` using half-angle
+    /// trigonometric identities, without `libm` or approximate trig calls.
     ///
     /// ```rust
     /// use embedded_complex_f32::Complex;
@@ -249,9 +243,9 @@ impl Complex {
         Ok(Self::new(sqrt_r * half_cos, sqrt_r * half_sin))
     }
 
-    /// Puissance entière `self^n` par exponentiation rapide.
+    /// Integer power `self^n` using fast exponentiation.
     ///
-    /// `n` peut être négatif (utilise [`inv`](Self::inv) si `n < 0`).
+    /// `n` may be negative (uses [`inv`](Self::inv) if `n < 0`).
     ///
     /// ```rust
     /// use embedded_complex_f32::Complex;
@@ -273,7 +267,7 @@ impl Complex {
     }
 }
 
-// Opérateurs Rust (core::ops)
+// Rust operators (core::ops)
 
 impl Add for Complex {
     type Output = Self;
@@ -311,10 +305,10 @@ impl MulAssign for Complex {
     fn mul_assign(&mut self, rhs: Self) { *self = *self * rhs; }
 }
 
-/// Division via conjugué : `(a+bi)/(c+di) = [(a+bi)(c−di)] / (c²+d²)`.
+/// Division using the conjugate: `(a+bi)/(c+di) = [(a+bi)(c−di)] / (c²+d²)`.
 ///
-/// Retourne `NaN + NaN·i` si `|rhs| == 0`. Préférez [`Complex::checked_div`]
-/// pour une gestion explicite de l'erreur.
+/// Returns `NaN + NaN·i` if `|rhs| == 0`. Prefer [`Complex::checked_div`]
+/// for explicit error handling.
 impl Div for Complex {
     type Output = Self;
     fn div(self, rhs: Self) -> Self {
@@ -332,7 +326,7 @@ impl Neg for Complex {
     fn neg(self) -> Self { Self::new(-self.re, -self.im) }
 }
 
-// Opérateurs scalaires f32
+// f32 scalar operators
 impl Add<f32> for Complex {
     type Output = Self;
     #[inline]
@@ -375,7 +369,7 @@ impl fmt::Debug for Complex {
 // Conversions
 
 impl From<f32> for Complex {
-    /// Embed un scalaire réel comme `x + 0i`.
+    /// Embeds a real scalar as `x + 0i`.
     #[inline]
     fn from(x: f32) -> Self { Self::new(x, 0.0) }
 }
@@ -411,7 +405,7 @@ mod tests {
         assert_eq!(Complex::I,    Complex::new(0.0, 1.0));
     }
 
-    //  Arithmétique 
+    // Arithmetic
 
     #[test]
     fn addition() {
@@ -480,7 +474,7 @@ mod tests {
         assert!(approx_eq(z.re, 3.0));
     }
 
-    // Norme & conjugué 
+    // Magnitude and conjugate
 
     #[test]
     fn norm_pythagorean() {
@@ -503,7 +497,7 @@ mod tests {
         assert!(prod.re > 0.0);
     }
 
-    //  Racine carrée 
+    // Square root
 
     #[test]
     fn csqrt_real_positive() {
@@ -520,14 +514,14 @@ mod tests {
 
     #[test]
     fn csqrt_general() {
-        // s² == z est la vraie vérification, indépendante de toute trig
+        // s² == z is the actual check, independent of any trigonometry
         let z = Complex::new(3.0, 4.0);
         let back = z.csqrt().unwrap() * z.csqrt().unwrap();
         assert!(approx_eq(back.re, 3.0));
         assert!(approx_eq(back.im, 4.0));
     }
 
-    //Puissance entière 
+    // Integer power
 
     #[test]
     fn powi_zero_exp() {
@@ -547,7 +541,7 @@ mod tests {
         assert!(approx_eq(r.re, 0.5));
     }
 
-    //  Inverse 
+    // Reciprocal
 
     #[test]
     fn inv_real() {
@@ -560,7 +554,7 @@ mod tests {
         assert_eq!(Complex::ZERO.inv(), Err(ComplexError::DivisionByZero));
     }
 
-    //  Conversions 
+    // Conversions
 
     #[test]
     fn from_f32() {
@@ -580,7 +574,7 @@ mod tests {
         assert_eq!(im, -3.0);
     }
 
-    // IEEE 754 
+    // IEEE 754
 
     #[test]
     fn nan_propagation() {

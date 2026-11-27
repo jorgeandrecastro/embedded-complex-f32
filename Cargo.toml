@@ -1,10 +1,10 @@
 [package]
 name = "embedded-complex-f32"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 authors = ["Jorge Andre Castro <georgeandrec@gmail.com>"]
-license = "GPL-2.0-or-later"
-description = "Nombres complexes f32 no_std pour systèmes embarqués  sans dépendance C, sans unsafe"
+license = "MIT OR Apache-2.0"
+description = "no_std f32 complex numbers for embedded systems, with no C dependencies or unsafe code"
 repository = "https://github.com/jorgeandrecastro/embedded-complex-f32"
 documentation = "https://docs.rs/embedded-complex-f32"
 readme = "README.md"
@@ -12,7 +12,7 @@ keywords = ["complex", "math", "no-std", "embedded", "f32"]
 categories = ["mathematics", "no-std", "embedded"]
 
 [dependencies]
-embedded-f32-sqrt = "0.2.0"
+embedded-f32-sqrt = "1.0.0"
 
 [dev-dependencies]
 
